@@ -43,7 +43,7 @@ const GET_USER_CART = gql`
     }
 `;
 
-const PAGE_SIZE = 25; // Liczba produktów ładowanych jednorazowo
+const PAGE_SIZE = 25;
 
 function HomePage() {
     const navigate = useNavigate();
@@ -73,7 +73,7 @@ function HomePage() {
 
     const { loading, error, data, fetchMore, networkStatus } = useQuery(GET_PRODUCTS, {
         variables: { ...filters, sortOrder, offset: 0, limit: PAGE_SIZE },
-        notifyOnNetworkStatusChange: true, // Potrzebne do śledzenia ładowania w tle
+        notifyOnNetworkStatusChange: true,
     });
 
     const { data: favData } = useQuery(GET_USER_FAVORITES, { variables: { userId: user?.id }, skip: !user });
