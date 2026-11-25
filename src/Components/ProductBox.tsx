@@ -1,12 +1,13 @@
-import {Button, Card, Typography, message} from 'antd';
+import { Button, Card, Typography, Popover } from 'antd';
 import { HeartOutlined, HeartFilled, ShoppingCartOutlined } from '@ant-design/icons';
-import {useState, useEffect, useContext} from "react";
+import { useState, useEffect, useContext } from "react";
 import { HappyProvider } from '@ant-design/happy-work-theme';
 import { gql } from '@apollo/client';
-import {useMutation} from "@apollo/client/react";
+import { useMutation } from "@apollo/client/react";
 import { ThemeContext } from '../App.tsx';
+import { QuickViewContent } from './QuickView.tsx';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 const TOGGLE_FAVORITE = gql`
     mutation ToggleFavorite($userId: ID!, $productId: ID!) {
@@ -21,10 +22,7 @@ const TOGGLE_CART = gql`
 `;
 
 type ProductBoxProps = {
-    product: {
-        id: string | number;
-        productDisplayName: string;
-    };
+    product: any;
     initialIsFavorite?: boolean;
     initialIsInCart?: boolean;
 }
@@ -85,101 +83,114 @@ export function ProductBox({ product, initialIsFavorite = false, initialIsInCart
     };
 
     return (
-        <Card
-            hoverable
-            style={{
-                width: 300,
-                margin: '10px',
-                borderRadius: '16px',
-                overflow: 'hidden',
-                border: 'none',
-                background: isDarkMode ? '#222' : '#fff',
-                boxShadow: '0 4px 16px rgba(0,0,0,0.06)'
-            }}
-            styles={{ body: { padding: '20px' } }}
-            cover={
-                <div style={{position: 'relative', display: 'flex'}}>
-                    <img
-                        alt={product.productDisplayName}
-                        src={`/${product.id}.jpg`}
-                        style={{
-                            height: 400,
-                            width: '100%',
-                            objectFit: 'cover',
-                            objectPosition: 'top',
-                            display: 'block'
-                        }}
-                    />
-                    <div style={{
-                        position: "absolute",
-                        top: 12,
-                        right: 12,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '10px'
-                    }}>
-                        <HappyProvider>
-                            <Button style={{
-                                backgroundColor: 'white',
-                                border: 'none',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                                color: 'black',
-                                width: '38px',
-                                height: '38px'
+        <Popover
+            content={<QuickViewContent product={product} />}
+            trigger="hover"
+            mouseEnterDelay={0.8}
+            mouseLeaveDelay={0.1}
+            placement="rightTop"
+            styles={{ body: { padding: '14px', borderRadius: '12px' } }}
+        >
+            <Card
+                hoverable
+                style={{
+                    width: 300,
+                    margin: '10px',
+                    borderRadius: '16px',
+                    overflow: 'hidden',
+                    border: 'none',
+                    background: isDarkMode ? '#222' : '#fff',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.06)'
+                }}
+                styles={{ body: { padding: '20px' } }}
+                cover={
+                    <div style={{ position: 'relative', display: 'flex' }}>
+                        <img
+                            alt={product.productDisplayName}
+                            src={`/${product.id}.jpg`}
+                            style={{
+                                height: 400,
+                                width: '100%',
+                                objectFit: 'cover',
+                                objectPosition: 'top',
+                                display: 'block'
                             }}
-                                    shape={"circle"}
-                                    variant={"solid"}
+                        />
+                        <div style={{
+                            position: "absolute",
+                            top: 12,
+                            right: 12,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '10px'
+                        }}>
+                            <HappyProvider>
+                                <Button
+                                    style={{
+                                        backgroundColor: 'white',
+                                        border: 'none',
+                                        boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                                        color: 'black',
+                                        width: '38px',
+                                        height: '38px'
+                                    }}
+                                    shape="circle"
+                                    variant="solid"
                                     onMouseEnter={() => setIsHeartHovered(true)}
                                     onMouseLeave={() => setIsHeartHovered(false)}
                                     onClick={handleFavoriteClick}
                                     icon={isHeartHovered || isFavourite ?
-                                        <HeartFilled style={{color: "#ff4d4f", fontSize: '18px'}}/> :
-                                        <HeartOutlined style={{fontSize: '18px'}}/>
-                                    }/>
-                        </HappyProvider>
+                                        <HeartFilled style={{ color: "#ff4d4f", fontSize: '18px' }} /> :
+                                        <HeartOutlined style={{ fontSize: '18px' }} />
+                                    }
+                                />
+                            </HappyProvider>
 
-                        <Button style={{
-                            backgroundColor: 'white',
-                            border: 'none',
-                            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                            color: 'black',
-                            width: '38px',
-                            height: '38px'
-                        }}
-                                shape={"circle"}
-                                variant={"solid"}
+                            <Button
+                                style={{
+                                    backgroundColor: 'white',
+                                    border: 'none',
+                                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                                    color: 'black',
+                                    width: '38px',
+                                    height: '38px'
+                                }}
+                                shape="circle"
+                                variant="solid"
                                 onMouseEnter={() => setIsCartHovered(true)}
                                 onMouseLeave={() => setIsCartHovered(false)}
                                 onClick={handleCartClick}
                                 icon={<ShoppingCartOutlined style={{
                                     color: isCartHovered || isInCart ? "#52c41a" : "inherit",
                                     fontSize: "18px"
-                                }}/>}
-                        />
+                                }} />}
+                            />
+                        </div>
                     </div>
+                }
+            >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <Text
+                        style={{
+                            fontSize: '15px',
+                            fontWeight: 500,
+                            color: isDarkMode ? 'white' : 'black',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            height: '44px'
+                        }}
+                        title={product.productDisplayName}
+                    >
+                        {product.productDisplayName}
+                    </Text>
+                    <Text type="danger" style={{ fontSize: '18px', fontWeight: 700 }}>
+                        {formattedPrice}
+                    </Text>
                 </div>
-            }>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <Text
-                    style={{
-                        fontSize: '15px',
-                        fontWeight: 500,
-                        color: isDarkMode ? 'white' : 'black',
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        height: '44px'
-                    }}
-                    title={product.productDisplayName}
-                >
-                    {product.productDisplayName}
-                </Text>
-                <Text type="danger" style={{ fontSize: '18px', fontWeight: 700 }}>
-                    {formattedPrice}
-                </Text>
-            </div>
-        </Card>
+            </Card>
+        </Popover>
     );
 }

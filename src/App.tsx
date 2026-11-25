@@ -27,6 +27,14 @@ const GET_PRODUCTS = gql`
         getProducts(gender: $gender, masterCategory: $masterCategory, subCategory: $subCategory, baseColour: $baseColour, season: $season, searchTerm: $searchTerm, minPrice: $minPrice, maxPrice: $maxPrice, sortOrder: $sortOrder, offset: $offset, limit: $limit) {
             id
             productDisplayName
+            gender
+            masterCategory
+            subCategory
+            articleType
+            baseColour
+            season
+            year
+            usage_type
         }
     }
 `;
@@ -286,7 +294,12 @@ function HomePage() {
                     )}
 
                     {data?.getProducts?.map((product: any) => (
-                        <ProductBox key={product.id} product={product} initialIsFavorite={favIds.includes(product.id)} initialIsInCart={cartIds.includes(product.id)} />
+                        <ProductBox
+                            key={product.id}
+                            product={product}
+                            initialIsFavorite={favIds.includes(product.id)}
+                            initialIsInCart={cartIds.includes(product.id)}
+                        />
                     ))}
                 </div>
 
