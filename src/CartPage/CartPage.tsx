@@ -1,101 +1,142 @@
-import { Typography, Button } from 'antd';
-import { ArrowLeftOutlined, SmileFilled } from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
-import { gql } from '@apollo/client';
-import { ProductBox } from '../Components/ProductBox.tsx';
-import { useContext, useState, useEffect } from 'react';
-import { ThemeContext } from '../App.tsx';
-import { useQuery } from "@apollo/client/react";
+import { useState, useEffect, useContext } from "react";
+import { useNavigate } from "react-router-dom";
+import { gql } from "@apollo/client";
+import { Button, Card, Typography, List, message } from "antd";
+import { ArrowLeftOutlined, DeleteOutlined, HeartOutlined } from "@ant-design/icons";
+import { ThemeContext } from "../App.tsx";
+import { useQuery, useMutation } from "@apollo/client/react";
 
-const { Title, Text } = Typography;
+const { Title } = Typography;
 
 const GET_USER_CART = gql`
     query GetUserCart($userId: ID!) {
-        getUserCart(userId: $userId) { id productDisplayName }
+        getUserCart(userId: $userId) {
+            id
+            productDisplayName
+        }
     }
 `;
 
-const GET_USER_FAVORITES = gql`
-    query GetUserFavorites($userId: ID!) {
-        getUserFavorites(userId: $userId) { id }
+const TOGGLE_CART = gql`
+    mutation ToggleCart($userId: ID!, $productId: ID!) {
+        toggleCart(userId: $userId, productId: $productId)
     }
 `;
+
+const TOGGLE_FAVORITE = gql`
+    mutation ToggleFavorite($userId: ID!, $productId: ID!) {
+        toggleFavorite(userId: $userId, productId: $productId)
+    }
+`;
+
+const handleImgError = (e: any, id: string | number) => {
+    const target = e.currentTarget;
+    if (!target.dataset.step) {
+        target.dataset.step = "1";
+        target.src = `/photos/${id}.jpg`;
+    } else if (target.dataset.step === "1") {
+        target.dataset.step = "2";
+        target.src = `/images/images/${id}.jpg`;
+    } else if (target.dataset.step === "2") {
+        target.dataset.step = "3";
+        target.src = `https://placehold.co/100x100?text=${id}`;
+    }
+};
 
 export function CartPage() {
     const navigate = useNavigate();
     const { isDarkMode } = useContext(ThemeContext);
-
     const userString = localStorage.getItem('user');
     const user = userString ? JSON.parse(userString) : null;
 
-    const { loading, error, data } = useQuery(GET_USER_CART, { variables: { userId: user?.id }, skip: !user, fetchPolicy: 'network-only' });
-    const { data: favData } = useQuery(GET_USER_FAVORITES, { variables: { userId: user?.id }, skip: !user, fetchPolicy: 'network-only' });
+    const { data, refetch } = useQuery(GET_USER_CART, { variables: { userId: user?.id }, skip: !user, fetchPolicy: 'network-only' });
+    const [toggleCart] = useMutation(TOGGLE_CART);
+    const [toggleFavorite] = useMutation(TOGGLE_FAVORITE);
 
     const [guestCart, setGuestCart] = useState<any[]>([]);
-    const [guestFavs, setGuestFavs] = useState<any[]>([]);
 
     useEffect(() => {
         if (!user) {
             setGuestCart(JSON.parse(localStorage.getItem('guestCart') || '[]'));
-            setGuestFavs(JSON.parse(localStorage.getItem('guestFavorites') || '[]'));
         }
     }, [user]);
 
-    const cartItems = user ? (data?.getUserCart || []) : guestCart;
-    const favIds = user ? (favData?.getUserFavorites?.map((p: any) => p.id) || []) : guestFavs.map(p => p.id);
+    const items = user ? (data?.getUserCart || []) : guestCart;
+    const total = items.reduce((sum: number, item: any) => sum + Number(item.id) / 10, 0);
 
-    const totalPrice = cartItems.reduce((sum: number, item: any) => sum + (Number(item.id) / 10), 0);
+    const handleRemove = async (productId: string) => {
+        if (user) {
+            await toggleCart({ variables: { userId: user.id, productId } });
+            await refetch();
+        } else {
+            const updated = guestCart.filter(p => p.id !== productId);
+            setGuestCart(updated);
+            localStorage.setItem('guestCart', JSON.stringify(updated));
+        }
+        window.dispatchEvent(new Event('storeUpdated'));
+        message.info("Removed from cart");
+    };
+
+    const handleMoveToFavorites = async (product: any) => {
+        if (user) {
+            await toggleFavorite({ variables: { userId: user.id, productId: product.id } });
+            await toggleCart({ variables: { userId: user.id, productId: product.id } });
+            await refetch();
+        } else {
+            const guestFavs = JSON.parse(localStorage.getItem('guestFavorites') || '[]');
+            if (!guestFavs.some((p: any) => p.id === product.id)) {
+                localStorage.setItem('guestFavorites', JSON.stringify([...guestFavs, product]));
+            }
+            const updatedCart = guestCart.filter(p => p.id !== product.id);
+            setGuestCart(updatedCart);
+            localStorage.setItem('guestCart', JSON.stringify(updatedCart));
+        }
+        window.dispatchEvent(new Event('storeUpdated'));
+        message.success("Moved to favorites");
+    };
 
     return (
-        <div style={{ backgroundColor: isDarkMode ? '#141414' : '#f5f5f7', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ flex: 1, maxWidth: '1450px', margin: '0 auto', width: '100%', paddingTop: '40px', paddingBottom: '60px', paddingLeft: '40px', paddingRight: '40px' }}>
-                <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/')} style={{ marginBottom: 30, borderRadius: '8px' }}>
-                    Back to store
+        <div style={{ minHeight: '100vh', backgroundColor: isDarkMode ? '#141414' : '#f5f5f7', padding: '40px 20px' }}>
+            <div style={{ maxWidth: 900, margin: '0 auto' }}>
+                <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/')} style={{ marginBottom: 20 }}>
+                    Back to Store
                 </Button>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
-                    <Title level={2} style={{ color: isDarkMode ? 'white' : 'black', margin: 0 }}>Shopping Cart</Title>
-                    <Text type="secondary" style={{ fontSize: '1.1rem' }}>{cartItems.length} items</Text>
-                </div>
-
-                {loading && <div style={{ padding: '100px', textAlign: 'center', width: '100%' }}><Title level={4}>Loading...</Title></div>}
-                {error && <div style={{ padding: '100px', textAlign: 'center', width: '100%' }}><Title level={4} type="danger">An error occurred while fetching your cart!</Title></div>}
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: '24px' }}>
-                    {cartItems.map((product: any) => (
-                        <ProductBox key={product.id} product={product} initialIsFavorite={favIds.includes(product.id)} initialIsInCart={true} />
-                    ))}
-
-                    {cartItems.length === 0 && !loading && (
-                        <div style={{ textAlign: 'center', padding: '100px 20px', width: '100%' }}>
-                            <SmileFilled style={{ fontSize: '64px', color: isDarkMode ? '#444' : '#ddd', marginBottom: '20px' }} />
-                            <Title level={4} type="secondary">Your cart is empty</Title>
-                            <Button type="primary" size="large" onClick={() => navigate('/')} style={{ marginTop: '20px', borderRadius: '8px' }}>
-                                Continue shopping
+                <Card style={{ borderRadius: 16 }}>
+                    <Title level={2}>Your Cart</Title>
+                    <List
+                        dataSource={items}
+                        locale={{ emptyText: "Your cart is empty" }}
+                        renderItem={(item: any) => (
+                            <List.Item
+                                actions={[
+                                    <Button icon={<HeartOutlined />} onClick={() => handleMoveToFavorites(item)}>Move to Favorites</Button>,
+                                    <Button danger icon={<DeleteOutlined />} onClick={() => handleRemove(item.id)}>Remove</Button>
+                                ]}
+                            >
+                                <List.Item.Meta
+                                    avatar={
+                                        <img
+                                            src={`/public/${item.id}.jpg`}
+                                            alt=""
+                                            onError={(e) => handleImgError(e, item.id)}
+                                            style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8 }}
+                                        />
+                                    }
+                                    title={item.productDisplayName}
+                                    description={`${(Number(item.id) / 10).toFixed(2)} PLN`}
+                                />
+                            </List.Item>
+                        )}
+                    />
+                    {items.length > 0 && (
+                        <div style={{ marginTop: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Title level={3} style={{ margin: 0 }}>Total: {total.toFixed(2)} PLN</Title>
+                            <Button type="primary" size="large" shape="round" onClick={() => navigate('/checkout')}>
+                                Proceed to Checkout
                             </Button>
                         </div>
                     )}
-                </div>
-
-                {cartItems.length > 0 && (
-                    <div style={{
-                        marginTop: 50,
-                        padding: 30,
-                        backgroundColor: isDarkMode ? '#1f1f1f' : '#ffffff',
-                        borderRadius: '16px',
-                        boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
-                    }}>
-                        <Title level={3} style={{ color: isDarkMode ? 'white' : 'black', margin: 0 }}>
-                            Total: <Text type="danger" style={{ fontWeight: 800 }}>{totalPrice.toFixed(1)} PLN</Text>
-                        </Title>
-                        <Button type="primary" size="large" style={{ borderRadius: '8px', padding: '0 40px' }}>
-                            Checkout
-                        </Button>
-                    </div>
-                )}
+                </Card>
             </div>
         </div>
     );

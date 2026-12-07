@@ -1,4 +1,6 @@
 import { Button, Card, Col, DatePicker, Form, Input, Radio, Row, Typography, message, Divider } from 'antd';
+import { ArrowLeftOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
 import { gql } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
 
@@ -9,9 +11,23 @@ const ADD_USER = gql`
         addUser(input: $input) {
             id
             username
+            first_name
+            last_name
+            phone_number
+            email
+            country
+            address_line1
+            address_line2
+            zip_code
         }
     }
-`
+`;
+
+const SYNC_GUEST_DATA = gql`
+    mutation SyncGuestData($userId: ID!, $cartIds: [ID!]!, $favoriteIds: [ID!]!) {
+        syncGuestData(userId: $userId, cartIds: $cartIds, favoriteIds: $favoriteIds)
+    }
+`;
 
 type UserCredentials = {
     login?: string,
@@ -37,7 +53,10 @@ type UserAddress = {
 type UserAllData = UserCredentials & UserInfo & UserAddress
 
 export function RegisterPage() {
+    const navigate = useNavigate();
+    const [messageApi, contextHolder] = message.useMessage();
     const [addUser, { loading }] = useMutation(ADD_USER);
+    const [syncGuestData] = useMutation(SYNC_GUEST_DATA);
     const [form] = Form.useForm();
 
     const handleFinish = async (values: UserAllData) => {
@@ -61,14 +80,36 @@ export function RegisterPage() {
             }
 
             const response = await addUser({ variables: { input: formattedInput } });
-            message.success(`Account ${response.data.addUser.username} created successfully!`);
-            form.resetFields();
+
+            if (response.data && response.data.addUser) {
+                const newUser = response.data.addUser;
+                const guestCart = JSON.parse(localStorage.getItem('guestCart') || '[]');
+                const guestFavs = JSON.parse(localStorage.getItem('guestFavorites') || '[]');
+
+                if (guestCart.length > 0 || guestFavs.length > 0) {
+                    await syncGuestData({
+                        variables: {
+                            userId: newUser.id,
+                            cartIds: guestCart.map((p: any) => p.id),
+                            favoriteIds: guestFavs.map((p: any) => p.id)
+                        }
+                    });
+                    localStorage.removeItem('guestCart');
+                    localStorage.removeItem('guestFavorites');
+                }
+
+                localStorage.setItem('user', JSON.stringify(newUser));
+                messageApi.success(`Account ${newUser.username} created! Logging you in...`);
+                form.resetFields();
+
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 800);
+            }
+        } catch (error: any) {
+            messageApi.error(error.message || "An error occurred during registration");
         }
-        catch (error: any) {
-            console.error('Error: ', error);
-            message.error(error.message || "An error occurred during registration");
-        }
-    }
+    };
 
     return (
         <div style={{
@@ -79,6 +120,7 @@ export function RegisterPage() {
             background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
             padding: '40px 20px'
         }}>
+            {contextHolder}
             <Card
                 style={{
                     width: '100%',
@@ -88,6 +130,15 @@ export function RegisterPage() {
                     padding: '10px 20px'
                 }}
             >
+                <Button
+                    type="text"
+                    icon={<ArrowLeftOutlined />}
+                    onClick={() => navigate('/')}
+                    style={{ marginBottom: '12px', paddingLeft: 0 }}
+                >
+                    Back to Store
+                </Button>
+
                 <Title level={2} style={{ textAlign: "center", marginTop: 0, marginBottom: '8px' }}>
                     Create an Account
                 </Title>

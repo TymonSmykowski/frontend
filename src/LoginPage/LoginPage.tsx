@@ -1,6 +1,8 @@
 import { Button, Card, Form, Input, Typography, message } from "antd";
+import { ArrowLeftOutlined } from "@ant-design/icons";
+import { useNavigate } from "react-router-dom";
 import { gql } from "@apollo/client";
-import { useLazyQuery } from "@apollo/client/react";
+import { useLazyQuery, useMutation } from "@apollo/client/react";
 
 const { Title, Text } = Typography;
 
@@ -9,8 +11,23 @@ const LOG_USER = gql`
         logUser(username: $username, password: $password) {
             id
             username
+            first_name
+            last_name
+            phone_number
+            email
+            country
+            address_line1
+            address_line2
+            zip_code
         }
-    }`;
+    }
+`;
+
+const SYNC_GUEST_DATA = gql`
+    mutation SyncGuestData($userId: ID!, $cartIds: [ID!]!, $favoriteIds: [ID!]!) {
+        syncGuestData(userId: $userId, cartIds: $cartIds, favoriteIds: $favoriteIds)
+    }
+`;
 
 type UserInfo = {
     login?: string,
@@ -18,9 +35,11 @@ type UserInfo = {
 }
 
 export function LoginPage() {
+    const navigate = useNavigate();
     const [messageApi, contextHolder] = message.useMessage();
 
     const [loginUser, { loading }] = useLazyQuery(LOG_USER);
+    const [syncGuestData] = useMutation(SYNC_GUEST_DATA);
 
     const onFinish = async (values: UserInfo) => {
         try {
@@ -38,15 +57,29 @@ export function LoginPage() {
             }
 
             if (response.data && response.data.logUser) {
-                messageApi.success(`Successfully logged in as: ${response.data.logUser.username}`);
+                const loggedUser = response.data.logUser;
+                const guestCart = JSON.parse(localStorage.getItem('guestCart') || '[]');
+                const guestFavs = JSON.parse(localStorage.getItem('guestFavorites') || '[]');
 
-                localStorage.setItem('user', JSON.stringify(response.data.logUser));
+                if (guestCart.length > 0 || guestFavs.length > 0) {
+                    await syncGuestData({
+                        variables: {
+                            userId: loggedUser.id,
+                            cartIds: guestCart.map((p: any) => p.id),
+                            favoriteIds: guestFavs.map((p: any) => p.id)
+                        }
+                    });
+                    localStorage.removeItem('guestCart');
+                    localStorage.removeItem('guestFavorites');
+                }
+
+                localStorage.setItem('user', JSON.stringify(loggedUser));
+                messageApi.success(`Successfully logged in as: ${loggedUser.username}`);
 
                 setTimeout(() => {
                     window.location.href = '/';
-                }, 1000);
+                }, 800);
             }
-
         } catch (error: any) {
             messageApi.error(error.message || "An unexpected error occurred");
         }
@@ -71,6 +104,15 @@ export function LoginPage() {
                     padding: '10px'
                 }}
             >
+                <Button
+                    type="text"
+                    icon={<ArrowLeftOutlined />}
+                    onClick={() => navigate('/')}
+                    style={{ marginBottom: '12px', paddingLeft: 0 }}
+                >
+                    Back to Store
+                </Button>
+
                 <Title level={2} style={{ textAlign: 'center', marginTop: 0, marginBottom: '8px' }}>
                     Welcome Back
                 </Title>
