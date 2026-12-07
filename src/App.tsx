@@ -149,7 +149,7 @@ function HomePage() {
     ];
 
     const priceRanges = [
-        { label: 'All prices', min: null, max: null }, { label: 'Under 100 PLN', min: null, max: 100 }, { label: '100 - 200 PLN', min: 100, max: 200 }, { label: '200 - 300 PLN', min: 200, max: 300 }, { label: 'Over 300 PLN', min: 300, max: null }
+        { label: 'All prices', min: null, max: null }, { label: 'Under 200 PLN', min: null, max: 200 }, { label: '200 - 300 PLN', min: 200, max: 300 }, { label: '400 - 500 PLN', min: 400, max: 500 }, { label: 'Over 500 PLN', min: 500, max: null }
     ];
 
     const getActivePriceLabel = () => {
@@ -174,10 +174,41 @@ function HomePage() {
             <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 1000, transition: 'transform 0.3s ease-in-out', transform: showNavbar ? 'translateY(0)' : 'translateY(-100%)', backgroundColor: isDarkMode ? '#1f1f1f' : '#ffffff', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', margin: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: '15px 40px', borderBottom: isDarkMode ? '1px solid #333' : '1px solid #f0f0f0' }}>
                     <Space style={{flex: 1}}>
-                        <Button size={"large"} type="text" onClick={() => handleFilterChange('gender', ['Women'])}>Women</Button>
-                        <Button size={"large"} type="text" onClick={() => handleFilterChange('gender', ['Men'])}>Men</Button>
-                        <Button size={"large"} type="text" onClick={() => handleFilterChange('gender', ['Boys', 'Girls'])}>Kids</Button>
-                        <Button size={"large"} type="primary" shape="round" onClick={() => navigate('/sell-page')} style={{ marginLeft: '10px' }}>Sell</Button>
+                        <Button
+                            size="large"
+                            type={!filters.gender ? 'primary' : 'text'}
+                            shape={!filters.gender ? 'round' : 'default'}
+                            onClick={() => handleFilterChange('gender', null)}
+                        >
+                            All
+                        </Button>
+                        <Button
+                            size="large"
+                            type={filters.gender?.includes('Women') ? 'primary' : 'text'}
+                            shape={filters.gender?.includes('Women') ? 'round' : 'default'}
+                            onClick={() => handleFilterChange('gender', ['Women'])}
+                        >
+                            Women
+                        </Button>
+                        <Button
+                            size="large"
+                            type={filters.gender?.includes('Men') ? 'primary' : 'text'}
+                            shape={filters.gender?.includes('Men') ? 'round' : 'default'}
+                            onClick={() => handleFilterChange('gender', ['Men'])}
+                        >
+                            Men
+                        </Button>
+                        <Button
+                            size="large"
+                            type={filters.gender?.includes('Boys') ? 'primary' : 'text'}
+                            shape={filters.gender?.includes('Boys') ? 'round' : 'default'}
+                            onClick={() => handleFilterChange('gender', ['Boys', 'Girls'])}
+                        >
+                            Kids
+                        </Button>
+                        <Button size="large" type="default" shape="round" onClick={() => navigate('/sell-page')} style={{ marginLeft: '10px', borderColor: '#1677ff', color: '#1677ff' }}>
+                            Sell
+                        </Button>
                     </Space>
                     <div style={{fontSize: 40, color: isDarkMode ? 'white' : 'black', cursor: 'pointer'}} onClick={() => navigate('/')}>
                         <SmileFilled/>
